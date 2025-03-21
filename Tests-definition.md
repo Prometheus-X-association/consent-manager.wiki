@@ -1,5 +1,3 @@
-# Tests definition
-
 ## Consent routes
 
 | Test Case | Test Description | Prerequisites | Inputs | Expected Outcome |
