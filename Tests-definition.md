@@ -1,3 +1,7 @@
+## How to run tests
+
+Follow this [link](https://github.com/Prometheus-X-association/consent-manager?tab=readme-ov-file#consent-agent-tests) to run the tests suite.
+
 ## Consent routes
 
 | Test Case | Test Description | Prerequisites | Inputs | Expected Outcome |
