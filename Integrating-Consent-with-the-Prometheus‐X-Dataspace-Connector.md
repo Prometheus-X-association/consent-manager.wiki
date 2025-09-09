@@ -2,7 +2,7 @@
 
 In the data space, if you are a **data provider** or **service provider** running an application on which users connect to and interact with, you might want to propose a direct solution to your users for them to grant their consent for a data exchange through your platform.
 
-The Data Space Connector facilitates this integration by providing proxy endpoints to the consent service to handle consent management.
+The Prometheus-X Dataspace Connector facilitates this integration by providing proxy endpoints to the consent service to handle consent management.
 
 > :warning: Please remember to register your user to your Data Space Connector before attempting any of the operations below as the userId is necessary for most processes.
 
@@ -10,7 +10,7 @@ The Data Space Connector facilitates this integration by providing proxy endpoin
 
 The first step of the process is getting the available data exchanges.
 
-> :warning: Please ensure you have previously negotiated on at least one data exchange within a data space use case or directly with another participant within the catalog. Without signed agreements, the consent service will not know what data exchanges can be proposed to the individual.
+> :warning: Ensure you have previously negotiated on at least one data exchange within a data space use case or directly with another participant within the catalog. Without signed agreements, the consent service will not know what data exchanges can be proposed to the individual.
 
 **GET Request:**
 
@@ -316,33 +316,21 @@ Host: YOUR_DATASPACE_CONNECTOR_ENDPOINT
 
 This will provide the necessary information for you to select which privacy notice to present to the individual.
 
-> :information_source: At this point of the process, you may want more information on one specific privacy notice. Information within the privacy notice returned by this API call contains Self-Description URLs that can be resolved on your side if needed. If you already know which privacy notice to use, you can make a GET request to your Data Space Connector /private/consent/:userId/privacy-notices/:privacyNoticeId which will respond with the pre-populated information for that specific privacy notice.
+> :information_source: At this point of the process, you may want more information on one specific privacy notice. Information within the privacy notice returned by this API call contains Self-Description URLs that can be resolved on your side if needed. In the objects, the "_id" represents the privacyNoticeId that you can use later on.
 
-## Granting Consent
+## Obtaining the Privacy Notice URL
 
-The final step of the process requires to provide the individual's consent to the data space connector for it to communicate it with the consent service.
+The Personal Data Intermediary allows the individual to be authenticated to his dataspace account when granting his consent. For this reason, the flows of consent grant need to go through the PDI. As a participant, you can only request a privacy notice URL to redirect or integrate in an iframe for your user to be in his PDI environment when granting the consent. You cannot grant a user consent on behalf of your user.
 
-**POST Request:**
+In order to obtain the Privacy Notice URL with the information received in the steps before, follow the next steps:
 
-Endpoint: `/private/consent?triggerDataExchange=true`
+**GET Request:**
 
-Description: Enable the user to grant consent.
+Endpoint: `/private/pdi?userId=123&privacyNoticeId=abc`
 
-Payload:
+Description: Obtain an URL to display in an Iframe to your user or use to redirect him to his PDI.
 
-```jsonc
-{
-	"privacyNoticeId": "65d747917cd550689dd06c29",
-	"userId": "65d7405e317a3078d12025f6",
-    "email": "", // To be informed if the user's email is unknown in the consumer's service application
-	"data": [
-		"http://host.docker.internal:4040/v1/catalog/serviceofferings/65d8d0d4ccb6dcb98c53673f",
-		"http://host.docker.internal:4040/v1/catalog/serviceofferings/65d8d0d4ccb6dcb98c53673f"
-	] // The data selected by the user to grant consent on for the data exchange
-}
-```
-
-This will provide the user consent to the consent service and initiate the data exchange flow
+Once you obtain the URL, you can redirect your user to his PDI for him to authenticate and grant his consent.
 
 ## Full Flow reference
 
@@ -384,13 +372,17 @@ sequenceDiagram
 
     dp->>dpdc: GET possible exchanges
     dpdc-->>dp: Possible exchanges
-    dp->>dpdc: Select (through code) exchange GET privacyNotices for user
+    dp->>dpdc: Select exchange and GET privacyNotices for user
     dpdc-->>dp: Privacy Notices
-    dp->>u: Present privacy notices
-    u->>dp: Grant consent (incl. data selection for consent)
-    dp->>dpdc: POST /consent with option to trigger data exchange in payload
-    dpdc-->>pdi: Signed consent
-    pdi-->>dpdc: OK Response
+    dp->>dpdc: Request Privacy Notice URL
+    dpdc->>pdi: Forward Request
+    pdi->>pdi: Generate Privacy Notice URL
+    pdi-->>dpdc: Privacy Notice URL
+    dpdc-->>dp: Privacy Notice URL
+    dp->>u: Redirect (or integrate in Iframe) to URL
+    u->>pdi: Grant consent (incl. data selection for consent)
+    pdi->>dpdc: Signed consent
+    dpdc-->>pdi: Access Token
     pdi->>dcdc: Signed consent & access token
     dcdc-->>pdi: OK Response
     dcdc->>dpdc: Data Request (incl. signed consent & access token)
